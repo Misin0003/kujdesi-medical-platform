@@ -1,51 +1,77 @@
 # Kujdesi — Medical Appointment Platform
 
-Kujdesi is a full-stack appointment booking application with a patient website, an API backend, and a combined administrator and doctor portal. Patients can browse doctors and request appointments. Doctors and administrators manage availability and appointment status.
+## Project Overview
 
-> This is a portfolio and learning project. It is not a medical device, does not diagnose conditions, and should not be used with real patient data.
+Kujdesi is a full-stack appointment booking application with a patient-facing website, a REST API, and a shared administrator and doctor portal. It demonstrates role-based workflows for finding doctors, booking appointments, and managing clinic schedules.
 
-## Main features
+> **Portfolio project:** Kujdesi is not a medical device and does not diagnose or treat medical conditions. Use synthetic data only in public demos.
 
-- Patient registration, login, profile management, and appointment history.
-- Doctor discovery by specialty and appointment availability.
-- Appointment booking, cancellation, completion, and recovery for pending slot operations.
-- Separate administrator and doctor portal experiences.
-- Optional symptom-to-specialty suggestions using Groq, with keyword fallback when Groq is unavailable. Suggestions are not diagnoses.
+## Main Features
+
+- Patient registration, sign-in, profile editing, and appointment history.
+- Doctor directory with specialty filters and appointment availability.
+- Appointment booking, cancellation, completion, and recovery of pending slot operations.
+- Separate administrator and doctor experiences in one portal.
+- Optional symptom-to-specialty suggestions through Groq, with a keyword fallback.
 - Optional booking and cancellation email notifications through Resend.
-- Doctor and patient image uploads through Cloudinary.
+- Doctor and patient profile image uploads through Cloudinary.
 
-The current code does not implement payment processing.
+Payments are not implemented in the current codebase.
 
-## Architecture
+## Patient Website
 
-| Folder | Purpose |
-| --- | --- |
-| `frontend/` | Patient-facing React application: pages, shared components, routing, and patient state. |
-| `backend/` | Express API, MongoDB/Mongoose models, role middleware, controllers, integrations, and utility tests. |
-| `admin/` | React application for administrator and doctor dashboards, appointment management, and doctor profiles. |
+The React patient website provides home, doctor directory, specialty-filtered directory, doctor appointment, login/registration, profile, and appointment-history pages. Patients can inspect available appointment slots, book a free slot, review appointment status, and cancel an active appointment. The server rechecks slot availability when a booking is submitted.
 
-The backend exposes `/api/user`, `/api/doctor`, and `/api/admin` route groups. MongoDB stores users, doctors, and appointments. Cloudinary, Groq, and Resend are external integrations configured on the backend.
+## Admin Dashboard
 
-## Technology stack
+Administrators can view dashboard counts and recent appointments, review all appointments and doctors, add doctor records, change doctor availability, cancel appointments, and request recovery of pending slot operations.
 
-- **Frontend:** React 18, React Router 6, Vite 5, Axios, Tailwind CSS 3, React Toastify.
-- **Admin/doctor portal:** React 18, React Router 6, Vite 5, Axios, Tailwind CSS 3, React Toastify.
-- **Backend:** Node.js ES modules, Express 4, Mongoose 8, MongoDB, JWT, bcrypt, Multer, validator, CORS, dotenv.
-- **External services:** Cloudinary for images; optional Groq for chatbot recommendations; optional Resend for email.
-- **Tests and quality tools:** Node.js built-in test runner and ESLint.
+## Doctor Dashboard
 
-Dependency version ranges and exact lockfile resolutions are recorded in each app's `package.json` and `package-lock.json`.
+Doctors can view their appointment list and dashboard counts, cancel appointments, mark appointments complete, and update their address and availability from the profile page.
 
-## Requirements
+## AI Chatbot
+
+The patient website includes an Albanian-language symptom assistant. When `GROQ_API_KEY` is configured, the backend asks Groq to suggest one specialty from the supported list. The backend validates the response and can use keyword-based routing if Groq is unavailable. The app then looks for doctors with available slots and may return alternatives.
+
+The assistant is an appointment-discovery aid, not a diagnosis or treatment tool. When enabled, symptom text is sent to Groq for processing. Review the provider's terms and privacy settings before enabling it for a demo.
+
+## Technologies Used
+
+- **Patient website:** React 18, React Router 6, Vite 5, Axios, Tailwind CSS 3, React Toastify.
+- **Admin and doctor portal:** React 18, React Router 6, Vite 5, Axios, Tailwind CSS 3, React Toastify.
+- **API:** Node.js ES modules, Express 4, Mongoose 8, MongoDB, JSON Web Tokens, bcrypt, Multer, validator, CORS, and dotenv.
+- **Integrations:** Cloudinary for images; optional Groq for chatbot recommendations; optional Resend for email.
+- **Quality tools:** Node.js built-in test runner and ESLint.
+
+Declared dependency ranges and exact lockfile resolutions are available in the `package.json` and `package-lock.json` files for each application.
+
+## System Architecture
+
+The patient website and admin/doctor portal are independent React applications. Both call the Express API using `VITE_BACKEND_URL`. The API groups endpoints under `/api/user`, `/api/doctor`, and `/api/admin`; role-specific middleware validates signed tokens before protected operations. Mongoose models persist users, doctors, and appointments in MongoDB. The backend can also connect to Cloudinary, Groq, and Resend when configured.
+
+## Project Structure
+
+```text
+Projekti2/
+├── admin/       # Administrator and doctor portal (React/Vite)
+├── backend/     # Express API, MongoDB models, middleware, tests, integrations
+├── frontend/    # Patient website (React/Vite)
+└── README.md
+```
+
+## Installation and Setup
+
+### Requirements
 
 - Node.js 18 or newer and npm.
-- A MongoDB instance.
+- A MongoDB instance for backend workflows.
 - Cloudinary credentials for image uploads.
-- Optional Groq and Resend accounts for those integrations.
+- Optional Groq and Resend credentials for those integrations.
 
-## Installation and configuration
+### Configure environment files
 
-Run these commands from the repository root in PowerShell:
+From the project root, create local environment files from the committed examples:
 
 ```powershell
 Copy-Item .\backend\.env.example .\backend\.env
@@ -53,84 +79,108 @@ Copy-Item .\frontend\.env.example .\frontend\.env
 Copy-Item .\admin\.env.example .\admin\.env
 ```
 
-Set local values in the `.env` files. Never commit `.env` files or put private credentials in variables prefixed with `VITE_`; Vite includes those values in browser code. The checked-in `.env.example` files use placeholders and local defaults.
+Edit the local `.env` files with your own values. Do not commit them. The `.env.example` files contain placeholders and local defaults only.
 
-### Backend variables
+### Install dependencies
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `PORT` | No | API port; defaults to `4000`. |
-| `CORS_ORIGINS` | No | Comma-separated exact browser origins. Local development defaults allow ports `5173` and `5174`. Set production frontend and admin origins here. |
-| `MONGODB_URI` | Yes | MongoDB server URI **without** a database path. The backend appends `/prescripto`. |
-| `JWT_SECRET` | Yes | Secret used to sign patient, doctor, and administrator tokens. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Yes | Administrator login credentials. |
-| `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY` | Yes for uploads | Cloudinary account settings used for image uploads. |
-| `GROQ_API_KEY` | No | Enables Groq-backed specialty recommendations. When absent or unavailable, keyword matching is used. |
-| `GROQ_MODEL` | No | Groq model name; defaults to `llama-3.3-70b-versatile`. |
-| `RESEND_API_KEY` | No | Enables booking and cancellation email delivery. |
-| `ADMIN_NOTIFICATION_EMAIL` | No | Administrator notification recipient; falls back to `ADMIN_EMAIL`. |
-| `EMAIL_FROM` | No | Sender identity for Resend; defaults to Resend's onboarding sender. |
-
-### Frontend and admin variables
-
-Both apps use `VITE_BACKEND_URL` for the backend base URL, including protocol and port (for example, `http://localhost:4000`). It is public browser configuration, not a secret.
-
-## Install dependencies
-
-Install each app's dependencies from the repository root:
+Install each application's locked dependencies from its folder:
 
 ```powershell
-Push-Location .\backend; npm install; Pop-Location
-Push-Location .\frontend; npm install; Pop-Location
-Push-Location .\admin; npm install; Pop-Location
+Set-Location .\backend
+npm ci
 ```
 
-## Run locally
+```powershell
+Set-Location .\frontend
+npm ci
+```
 
-Start each part in a separate terminal:
+```powershell
+Set-Location .\admin
+npm ci
+```
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGODB_URI` | Yes | MongoDB server URI without a database path; the backend appends `/prescripto`. |
+| `JWT_SECRET` | Yes | Signs patient, doctor, and administrator authentication tokens. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Yes | Administrator login credentials. |
+| `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY` | For uploads | Cloudinary account configuration for image uploads. |
+| `PORT` | No | API port; defaults to `4000`. |
+| `CORS_ORIGINS` | No | Comma-separated exact browser origins. Local defaults allow `localhost` and `127.0.0.1` on ports `5173` and `5174`. |
+| `GROQ_API_KEY` | No | Enables Groq-backed chatbot recommendations. Without it, keyword matching is used. |
+| `GROQ_MODEL` | No | Groq model; defaults to `llama-3.3-70b-versatile`. |
+| `RESEND_API_KEY` | No | Enables booking and cancellation email delivery. |
+| `ADMIN_NOTIFICATION_EMAIL` | No | Administrator notification recipient; falls back to `ADMIN_EMAIL`. |
+| `EMAIL_FROM` | No | Sender identity for Resend. |
+
+### Patient website and admin portal
+
+Set `VITE_BACKEND_URL` in both `frontend/.env` and `admin/.env` to the API base URL, including protocol and port (for example, `http://localhost:4000`). This value is included in browser code and must not contain secrets.
+
+## Running the Application
+
+Start the backend, patient website, and admin/doctor portal in separate terminals from their respective folders.
+
+**Backend development server** (port `4000` by default):
 
 ```powershell
 Set-Location .\backend
 npm run server
 ```
 
+**Patient website** (Vite port `5173`):
+
 ```powershell
 Set-Location .\frontend
 npm run dev
 ```
+
+**Admin and doctor portal** (Vite port `5174`):
 
 ```powershell
 Set-Location .\admin
 npm run dev
 ```
 
-By default, the API listens on port `4000`, the patient site on `5173`, and the admin/doctor portal on `5174`.
+For a production backend process, run `npm start` from `backend/`. The frontend and admin packages provide `npm run build` and `npm run preview` scripts.
 
-## Tests, lint, and builds
+## Testing
 
-Run from each application folder:
+Run the available checks from each application folder:
 
 ```powershell
-# backend
+# backend tests
+Set-Location .\backend
 npm test
+```
 
-# frontend
+```powershell
+# patient website tests, lint, and production build
+Set-Location .\frontend
 npm test
-npm run lint
-npm run build
-
-# admin
 npm run lint
 npm run build
 ```
 
-The admin package currently has no test script.
+```powershell
+# admin and doctor portal lint and production build
+Set-Location .\admin
+npm run lint
+npm run build
+```
 
-MongoDB integration tests are disabled by default. To enable them, set `RUN_MONGODB_INTEGRATION=1` and `MONGODB_TEST_URI=mongodb://127.0.0.1:27017/kujdesi_test` in the test process. The test guard accepts only the dedicated local `kujdesi_test` database and rejects remote hosts and credential-bearing URIs.
+The admin package does not currently define a test script. MongoDB integration tests are disabled by default. To enable them, set `RUN_MONGODB_INTEGRATION=1` and `MONGODB_TEST_URI=mongodb://127.0.0.1:27017/kujdesi_test` for the test process. The test guard only accepts the dedicated local test database and rejects remote hosts and credential-bearing URIs.
 
-## Security and privacy notes
+## Security and Privacy Notes
 
-- Keep real `.env` files, API keys, database credentials, and signing secrets out of Git and deployment logs.
-- Treat all `VITE_` values as public. Never place private API credentials in frontend or admin environment files.
-- Do not use real patient or health information in a public demo. When enabled, the chatbot sends symptom text to Groq.
-- Email and AI integrations require valid service configuration and should be verified in a non-production environment before a demo.
+- Keep `.env` files, API keys, database credentials, and token-signing secrets private. The repository ignores local `.env` files; commit only the example templates.
+- Treat every `VITE_` variable as public browser configuration. Never place private credentials in frontend or admin environment files.
+- Do not use real patient or health information in a public demo.
+- The optional chatbot sends symptom text to Groq when configured. Review the provider's current terms and privacy settings before enabling it.
+- Email and image integrations require valid backend configuration. Verify them with synthetic data in a non-production environment.
+- The project does not implement payment processing.
